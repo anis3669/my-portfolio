@@ -88,10 +88,6 @@ export function AdminLogin() {
             {loading ? "Signing in..." : "Sign In"}
           </button>
         </form>
-
-        <p className="text-center text-xs text-zinc-600 mt-6">
-          Default: admin / admin123
-        </p>
       </div>
     </div>
   );

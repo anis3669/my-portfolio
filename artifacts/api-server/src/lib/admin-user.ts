@@ -6,15 +6,21 @@ import path from "node:path";
 
 dotenv.config({ path: path.resolve(process.cwd(), "../../.env") });
 
-const defaultAdminUsername = process.env.ADMIN_USERNAME ?? "admin";
-const configuredAdminPassword = process.env.ADMIN_PASSWORD;
+const defaultAdminUsername = process.env.ADMIN_USERNAME;
+const defaultAdminPassword = process.env.ADMIN_PASSWORD;
 const isProduction = process.env.NODE_ENV === "production";
 
-if (isProduction && (!configuredAdminPassword || configuredAdminPassword.length < 12)) {
-  throw new Error("ADMIN_PASSWORD must be at least 12 characters in production.");
+if (!defaultAdminUsername) {
+  throw new Error("ADMIN_USERNAME must be set in the environment.");
 }
 
-const defaultAdminPassword = configuredAdminPassword ?? "admin123";
+if (!defaultAdminPassword) {
+  throw new Error("ADMIN_PASSWORD must be set in the environment.");
+}
+
+if (isProduction && defaultAdminPassword.length < 12) {
+  throw new Error("ADMIN_PASSWORD must be at least 12 characters in production.");
+}
 
 export async function ensureDefaultAdminUser() {
   const [existing] = await db

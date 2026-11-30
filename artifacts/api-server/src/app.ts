@@ -25,7 +25,17 @@ if (isProduction && allowedOrigins.size === 0) {
 }
 
 const sessionSecret = process.env.SESSION_SECRET;
-if (isProduction && (!sessionSecret || sessionSecret.length < 32)) {
+if (!sessionSecret) {
+  throw new Error("SESSION_SECRET must be set in the environment.");
+}
+
+if (sessionSecret === "replace-with-a-long-random-value") {
+  throw new Error(
+    "SESSION_SECRET is still set to the placeholder value; generate a long random secret instead.",
+  );
+}
+
+if (isProduction && sessionSecret.length < 32) {
   throw new Error("SESSION_SECRET must be at least 32 characters in production.");
 }
 
@@ -106,7 +116,7 @@ app.use(express.urlencoded({ extended: true }));
 
 app.use(session({
   store: sessionStore,
-  secret: sessionSecret ?? "development-session-secret",
+  secret: sessionSecret,
   resave: false,
   saveUninitialized: false,
   cookie: {
