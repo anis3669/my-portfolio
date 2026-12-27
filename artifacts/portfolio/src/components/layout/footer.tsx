@@ -1,6 +1,5 @@
 import { Github, Linkedin, Mail, Heart } from "lucide-react";
 
-// Fix #16: footer now includes a mini navigation sitemap
 const footerNav = [
   { name: "About", href: "#about" },
   { name: "Skills", href: "#skills" },

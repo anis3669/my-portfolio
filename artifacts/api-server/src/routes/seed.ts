@@ -17,10 +17,10 @@ router.post("/seed", requireAdmin, async (_req, res) => {
         email: "bastolaanis1230@gmail.com",
         phone: "9742319857",
         location: "Madhyapur Thimi, Nepal",
-        bio: "I build clean, purposeful software using Laravel, Vue.js, Livewire, and Tailwind CSS. Passionate about creating web applications that are both powerful and a joy to use.",
+        bio:"Full-stack web developer focused on building modern, responsive, and user-friendly applications using Laravel, PHP, Vue.js, Livewire, Filament, and Tailwind CSS. Passionate about writing clean code and developing practical solutions to real-world problems.",
         githubUrl: "https://github.com/anis3669",
         linkedinUrl: "https://linkedin.com/in/anis-bastola",
-        cvUrl: "",
+        cvUrl: "https://drive.google.com/drive/folders/1obvZSKQohGQSp5wyQGPCtK6avC4M6T2o?usp=drive_link",
       });
     }
 
@@ -141,6 +141,15 @@ router.post("/seed", requireAdmin, async (_req, res) => {
           technologies: ["PHP", "Laravel", "Alpine.js", "MySQL", "Git"],
           order: 2,
         },
+        {
+  company: "Volcussoft",
+  position: "Full Stack Developer Intern",
+  period: "[Actual internship period]",
+  location: "[Actual location or Remote]",
+  description: "Developed full-stack web applications using Laravel and Vue.js, creating responsive user interfaces with Tailwind CSS. Worked on backend functionality, database integration, and frontend-backend connectivity.",
+  technologies: ["Laravel", "PHP", "Vue.js", "Tailwind CSS", "MySQL"],
+  order: 1,
+}
       ]);
     }
 

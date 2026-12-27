@@ -9,6 +9,10 @@ interface Stats {
   experiences: number;
 }
 
+interface CountableRecord {
+  id: number;
+}
+
 export function AdminDashboard() {
   const [stats, setStats] = useState<Stats | null>(null);
   const [loading, setLoading] = useState(true);
@@ -16,9 +20,9 @@ export function AdminDashboard() {
 
   useEffect(() => {
     Promise.all([
-      api.get<any[]>("/projects"),
-      api.get<any[]>("/skills"),
-      api.get<any[]>("/experiences"),
+      api.get<CountableRecord[]>("/projects"),
+      api.get<CountableRecord[]>("/skills"),
+      api.get<CountableRecord[]>("/experiences"),
     ]).then(([projects, skills, experiences]) => {
       setStats({ projects: projects.length, skills: skills.length, experiences: experiences.length });
     }).catch(console.error).finally(() => setLoading(false));

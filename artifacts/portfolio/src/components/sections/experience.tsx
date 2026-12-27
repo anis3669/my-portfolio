@@ -1,48 +1,77 @@
 import { motion } from "framer-motion";
 import { useInView } from "@/hooks/use-in-view";
+import { usePublicData } from "@/hooks/use-public-data";
 import { GraduationCap, Briefcase } from "lucide-react";
 
-const timeline = [
+interface ExperienceRecord {
+  id: number;
+  company: string;
+  position: string;
+  period: string;
+  location: string;
+  description: string;
+  technologies: string[] | string;
+  order: number;
+  type?: "work" | "education";
+}
+
+const fallbackTimeline: ExperienceRecord[] = [
   {
     type: "education",
-    role: "Bachelor of Science in Computer Science and Information Technology",
-    organization: "Tribhuvan University",
+    id: 1,
+    position: "Bachelor of Science in Computer Science and Information Technology",
+    company: "Tribhuvan University",
     location: "Bhaktapur, Nepal",
-    start: "2022",
-    end: "Present",
+    period: "2022 – Present",
     description:
       "Pursuing a Bachelor's degree in Computer Science, covering data structures, algorithms, web technologies, database systems, and software engineering fundamentals.",
-    tags: ["Algorithms", "Data Structures", "Web Tech", "DBMS", "C Programming", "C++", "Java", "Python"],
+    technologies: ["Algorithms", "Data Structures", "Web Tech", "DBMS", "C Programming", "C++", "Java", "Python"],
+    order: 1,
   },
   {
-    // Fix #7: type changed to "work" so the Briefcase icon renders correctly
     type: "work",
-    role: "Full Stack Web Developer",
-    organization: "Code IT",
+    id: 2,
+    position: "Full Stack Web Developer",
+    company: "Code IT",
     location: "Remote",
-    // Fix #8: consistent date casing (Oct → Oct, mar → Mar)
-    start: "Oct 2025",
-    end: "Mar 2026",
+    period: "Oct 2025 – Mar 2026",
     description:
       "Designed and developed custom web applications for small businesses and individuals using Laravel, Livewire, Filament, and Tailwind CSS. Delivered complete solutions including admin panels, e-commerce sites, and management systems.",
-    tags: ["Laravel", "Filament", "Livewire", "Tailwind CSS"],
+    technologies: ["Laravel", "Filament", "Livewire", "Tailwind CSS"],
+    order: 2,
   },
   {
     type: "education",
-    role: "+2 Science (NEB)",
-    // Fix #22: capitalised "College"
-    organization: "Premier College",
+    id: 3,
+    position: "+2 Science (NEB)",
+    company: "Premier College",
     location: "Kathmandu, Nepal",
-    start: "2020",
-    end: "2022",
+    period: "2020 – 2022",
     description:
       "Completed higher secondary education with a focus on Science, Computer Science and Mathematics, building a strong analytical foundation for software development.",
-    tags: ["Science", "Mathematics", "Computer Science"],
+    technologies: ["Science", "Mathematics", "Computer Science"],
+    order: 3,
   },
 ];
 
+function toStringArray(value: string[] | string): string[] {
+  if (Array.isArray(value)) return value;
+  try {
+    const parsed: unknown = JSON.parse(value);
+    return Array.isArray(parsed) && parsed.every((item) => typeof item === "string")
+      ? parsed
+      : value.split(/[,\n]/).map((item) => item.trim()).filter(Boolean);
+  } catch {
+    return value.split(/[,\n]/).map((item) => item.trim()).filter(Boolean);
+  }
+}
+
 export function ExperienceSection() {
   const { ref, inView } = useInView({ threshold: 0.15 });
+  const timeline = usePublicData<ExperienceRecord[]>("/experiences", fallbackTimeline).map((item) => ({
+    ...item,
+    technologies: toStringArray(item.technologies),
+  }));
 
   return (
     <section id="experience" ref={ref} className="py-32 relative">
@@ -68,7 +97,7 @@ export function ExperienceSection() {
           <div className="space-y-10">
             {timeline.map((item, i) => (
               <motion.div
-                key={i}
+                key={item.id}
                 initial={{ opacity: 0, x: -30 }}
                 animate={inView ? { opacity: 1, x: 0 } : {}}
                 transition={{ duration: 0.6, delay: i * 0.15 }}
@@ -77,10 +106,10 @@ export function ExperienceSection() {
               >
                 {/* Icon dot */}
                 <div className="hidden md:flex absolute left-0 top-1 w-12 h-12 rounded-full border-2 border-primary/30 bg-card items-center justify-center shrink-0">
-                  {item.type === "work" ? (
-                    <Briefcase size={18} className="text-primary" />
-                  ) : (
+                  {item.type === "education" ? (
                     <GraduationCap size={18} className="text-primary" />
+                  ) : (
+                    <Briefcase size={18} className="text-primary" />
                   )}
                 </div>
 
@@ -89,14 +118,14 @@ export function ExperienceSection() {
                   <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
                     <div>
                       <span className="text-xs font-mono text-primary uppercase tracking-widest">
-                        {item.type === "work" ? "Work" : item.type === "education" ? "Education" : item.type}
+                        {item.type === "education" ? "Education" : "Work"}
                       </span>
-                      <h3 className="text-lg font-bold text-foreground mt-1">{item.role}</h3>
-                      <p className="text-primary font-medium">{item.organization}</p>
+                      <h3 className="text-lg font-bold text-foreground mt-1">{item.position}</h3>
+                      <p className="text-primary font-medium">{item.company}</p>
                     </div>
                     <div className="text-right">
                       <div className="text-sm font-mono text-foreground bg-primary/10 px-3 py-1.5 rounded-full">
-                        {item.start} – {item.end}
+                        {item.period}
                       </div>
                       <div className="text-xs text-muted-foreground mt-1">{item.location}</div>
                     </div>
@@ -107,7 +136,7 @@ export function ExperienceSection() {
                   </p>
 
                   <div className="flex flex-wrap gap-2">
-                    {item.tags.map((tag) => (
+                    {item.technologies.map((tag) => (
                       <span
                         key={tag}
                         className="px-2.5 py-1 rounded-full text-xs text-muted-foreground bg-muted/50 border border-border"

@@ -179,13 +179,13 @@ export declare const experiencesTable: import("drizzle-orm/mysql-core").MySqlTab
     dialect: "mysql";
 }>;
 export declare const insertExperienceSchema: z.ZodObject<{
-    description: z.ZodString;
-    technologies: z.ZodType<string[], string[], z.core.$ZodTypeInternals<string[], string[]>>;
-    order: z.ZodOptional<z.ZodInt>;
     company: z.ZodString;
     position: z.ZodString;
     period: z.ZodString;
-    location: z.ZodOptional<z.ZodString>;
+    location: z.ZodString;
+    description: z.ZodString;
+    technologies: z.ZodArray<z.ZodString>;
+    order: z.ZodNumber;
 }, {
     out: {};
     in: {};

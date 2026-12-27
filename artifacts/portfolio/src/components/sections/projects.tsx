@@ -1,10 +1,24 @@
 import { motion } from "framer-motion";
 import { useInView } from "@/hooks/use-in-view";
+import { usePublicData } from "@/hooks/use-public-data";
+import { safeWebUrl } from "@/lib/public-data";
 import { ExternalLink, Github, Shield, Star, Layers, Lock } from "lucide-react";
 
-// Fix #2: projects now have accurate GitHub URLs.
-// Projects 2-6 are marked private: true until real repo URLs are added.
-const projects = [
+interface ProjectRecord {
+  id: number;
+  title: string;
+  subtitle: string;
+  description: string;
+  technologies: string[] | string;
+  githubUrl: string | null;
+  liveUrl: string | null;
+  featured: boolean;
+  highlight: string | null;
+  adminFeatures: string[] | string;
+  order: number;
+}
+
+const fallbackProjects: ProjectRecord[] = [
   {
     id: 1,
     title: "Portfolio CMS with Filament Admin Panel",
@@ -12,11 +26,11 @@ const projects = [
     description:
       "A production-grade portfolio management system built with Laravel 11 and Filament 3. The Filament-powered admin panel provides a beautiful, intuitive interface to manage every aspect of the portfolio — including projects (with image uploads, screenshots, tech tags, featured flags), skills (with icons and ordering), experiences (with timeline reordering), and profile data. Features Spatie Media Library for file management, rich text editing, and drag-and-drop reordering.",
     technologies: ["Laravel 11", "Filament 3", "PHP 8.3", "MySQL", "Spatie Media Library", "Tailwind CSS"],
-    github: "https://github.com/anis3669/my-portfolio",
-    live: null,
+    githubUrl: "https://github.com/anis3669/my-portfolio",
+    liveUrl: null,
     featured: true,
     highlight: "filament",
-    private: false,
+    order: 1,
     adminFeatures: [
       "Projects CRUD with image uploads",
       "Skills management with Font Awesome icons",
@@ -31,11 +45,11 @@ const projects = [
     description:
       "A full-stack e-commerce application with product catalog, shopping cart, user authentication, order management, payment integration, and an admin dashboard. Built with Laravel on the backend and Vue.js for a dynamic, reactive frontend with real-time cart updates.",
     technologies: ["Laravel", "Vue.js", "Tailwind CSS", "MySQL", "Stripe"],
-    github: null,
-    live: null,
+    githubUrl: null,
+    liveUrl: null,
     featured: true,
     highlight: null,
-    private: true,
+    order: 2,
     adminFeatures: [],
   },
   {
@@ -45,11 +59,11 @@ const projects = [
     description:
       "A real-time collaborative task manager with Kanban boards, task assignment, deadlines, and priority labels. Built entirely with Laravel Livewire — zero JavaScript frameworks, all reactivity handled server-side. Features real-time updates, filtering, and team workspaces.",
     technologies: ["Laravel", "Livewire", "Alpine.js", "Tailwind CSS", "PostgreSQL"],
-    github: null,
-    live: null,
+    githubUrl: null,
+    liveUrl: null,
     featured: true,
     highlight: null,
-    private: true,
+    order: 3,
     adminFeatures: [],
   },
   {
@@ -59,11 +73,11 @@ const projects = [
     description:
       "A feature-rich blog platform with Markdown editing, category/tag system, SEO meta management, comment threading, and a Filament-powered admin panel with media management.",
     technologies: ["Laravel", "Filament", "Livewire", "Tailwind CSS", "MySQL"],
-    github: null,
-    live: null,
+    githubUrl: null,
+    liveUrl: null,
     featured: false,
     highlight: null,
-    private: true,
+    order: 4,
     adminFeatures: [],
   },
   {
@@ -73,11 +87,11 @@ const projects = [
     description:
       "An academic result management system for schools. Faculty can enter grades, generate PDF report cards, and track progress across semesters. Includes role-based access control for admin, teacher, and student roles.",
     technologies: ["Laravel", "Blade", "Tailwind CSS", "MySQL", "DomPDF"],
-    github: null,
-    live: null,
+    githubUrl: null,
+    liveUrl: null,
     featured: false,
     highlight: null,
-    private: true,
+    order: 5,
     adminFeatures: [],
   },
   {
@@ -87,14 +101,26 @@ const projects = [
     description:
       "A clean, documented RESTful API backend with token-based auth, rate limiting, resource transformers, and versioning. Full API documentation generated with Scribe.",
     technologies: ["Laravel", "Sanctum", "Scribe", "MySQL", "PHP"],
-    github: null,
-    live: null,
+    githubUrl: null,
+    liveUrl: null,
     featured: false,
     highlight: null,
-    private: true,
+    order: 6,
     adminFeatures: [],
   },
 ];
+
+function toStringArray(value: string[] | string): string[] {
+  if (Array.isArray(value)) return value;
+  try {
+    const parsed: unknown = JSON.parse(value);
+    return Array.isArray(parsed) && parsed.every((item) => typeof item === "string")
+      ? parsed
+      : value.split(/[,\n]/).map((item) => item.trim()).filter(Boolean);
+  } catch {
+    return value.split(/[,\n]/).map((item) => item.trim()).filter(Boolean);
+  }
+}
 
 const techColors: Record<string, string> = {
   "Laravel 11": "bg-red-500/10 text-red-400 border-red-500/20",
@@ -119,6 +145,13 @@ const techColors: Record<string, string> = {
 
 export function ProjectsSection() {
   const { ref, inView } = useInView({ threshold: 0.08 });
+  const projects = usePublicData<ProjectRecord[]>("/projects", fallbackProjects).map((project) => ({
+    ...project,
+    technologies: toStringArray(project.technologies),
+    adminFeatures: toStringArray(project.adminFeatures),
+    github: safeWebUrl(project.githubUrl),
+    live: safeWebUrl(project.liveUrl),
+  }));
 
   return (
     <section id="projects" ref={ref} className="py-32 relative">

@@ -1,37 +1,42 @@
 import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { ArrowDown, Github, Linkedin, Mail, MapPin, Download, ExternalLink } from "lucide-react";
-import { api } from "@/lib/api";
+import { usePublicData } from "@/hooks/use-public-data";
+import {
+  fallbackProfile,
+  defaultCvUrl,
+  safeEmailAddress,
+  safeWebUrl,
+  type PublicProfile,
+} from "@/lib/public-data";
 
 const ROLES = [
   "Junior Full Stack Developer",
-  "Laravel & Filament Expert",
-  "Vue.js & Livewire Builder",
-  "TALL Stack Specialist",
+  "Laravel Developer",
+  "Vue.js Developer",
+  "TALL Stack Developer",
 ];
 
 export function HeroSection() {
   const [roleIndex, setRoleIndex] = useState(0);
-  const [cvUrl, setCvUrl] = useState<string>("");
-  // Fix #3: fetch avatar/photo URL from profile API if available
-  const [avatarUrl, setAvatarUrl] = useState<string>("");
+  const profileData = usePublicData<PublicProfile>("/profile", fallbackProfile);
+  const profile = {
+    ...profileData,
+    email: safeEmailAddress(profileData.email) || fallbackProfile.email,
+    githubUrl: safeWebUrl(profileData.githubUrl),
+    linkedinUrl: safeWebUrl(profileData.linkedinUrl),
+    cvUrl: safeWebUrl(profileData.cvUrl) || defaultCvUrl,
+    avatarUrl: safeWebUrl(profileData.avatarUrl),
+  };
+  const roles = [profile.title, ...ROLES.slice(1)];
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     const interval = setInterval(() => {
-      setRoleIndex((prev) => (prev + 1) % ROLES.length);
+      setRoleIndex((prev) => (prev + 1) % roles.length);
     }, 2800);
     return () => clearInterval(interval);
-  }, []);
-
-  useEffect(() => {
-    api.get<{ cvUrl: string; avatarUrl?: string }>("/profile")
-      .then((data) => {
-        setCvUrl(data.cvUrl ?? "");
-        setAvatarUrl(data.avatarUrl ?? "");
-      })
-      .catch(() => {});
-  }, []);
+  }, [roles.length]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -39,7 +44,6 @@ export function HeroSection() {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    // Fix #12: respect prefers-reduced-motion — skip animation entirely if user has it on
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduced) return;
 
@@ -99,7 +103,6 @@ export function HeroSection() {
 
     animate();
 
-    // Fix #13: cancel current animation frame BEFORE resizing to prevent duplicate frames
     const handleResize = () => {
       cancelAnimationFrame(animId);
       canvas.width = canvas.offsetWidth;
@@ -128,7 +131,6 @@ export function HeroSection() {
       <div className="absolute bottom-1/4 left-1/3 w-[300px] h-[300px] rounded-full bg-blue-500/4 blur-[100px] pointer-events-none" />
 
       <div className="relative z-10 container mx-auto px-6 md:px-16 pt-24 pb-12">
-        {/* Fix #21: show profile card from md (not just lg) with a compact md variant */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-12 md:gap-16 items-center min-h-[80vh]">
           {/* Left — text */}
           <div>
@@ -153,7 +155,7 @@ export function HeroSection() {
               data-testid="hero-name"
             >
               Hi, I'm{" "}
-              <span className="block gradient-text">Anis Bastola</span>
+              <span className="block gradient-text">{profile.name}</span>
             </motion.h1>
 
             {/* Animated role */}
@@ -172,7 +174,7 @@ export function HeroSection() {
                 className="text-lg text-primary font-mono font-medium"
                 data-testid="hero-role"
               >
-                {ROLES[roleIndex]}
+                {roles[roleIndex]}
               </motion.p>
             </motion.div>
 
@@ -183,7 +185,14 @@ export function HeroSection() {
               className="text-muted-foreground text-base leading-relaxed mb-3 max-w-lg"
               data-testid="hero-description"
             >
-              I craft clean, production-ready web applications using <span className="text-foreground font-medium">Laravel, Filament, Livewire</span>, and <span className="text-foreground font-medium">Vue.js</span> — with a strong focus on elegant admin panels and seamless user experiences.
+              {profile.bio || (
+                <>
+                  I craft clean, production-ready web applications using{" "}
+                  <span className="text-foreground font-medium">Laravel, Filament, Livewire</span>, and{" "}
+                  <span className="text-foreground font-medium">Vue.js</span> — with a strong focus on elegant admin
+                  panels and seamless user experiences.
+                </>
+              )}
             </motion.p>
 
             <motion.div
@@ -193,7 +202,7 @@ export function HeroSection() {
               className="flex items-center gap-2 text-sm text-muted-foreground mb-10"
             >
               <MapPin size={13} className="text-primary flex-shrink-0" />
-              Madhyapur Thimi, Nepal
+              {profile.location}
             </motion.div>
 
             {/* CTAs */}
@@ -220,9 +229,9 @@ export function HeroSection() {
                 <Mail size={14} />
               </button>
               <a
-                href={cvUrl || "#"}
-                target={cvUrl ? "_blank" : undefined}
-                rel={cvUrl ? "noopener noreferrer" : undefined}
+                href={profile.cvUrl || "#"}
+                target={profile.cvUrl ? "_blank" : undefined}
+                rel={profile.cvUrl ? "noopener noreferrer" : undefined}
                 data-testid="btn-download-cv"
                 className="inline-flex items-center gap-2 px-6 py-3 rounded-lg border border-border text-muted-foreground font-semibold text-sm hover:border-primary/40 hover:bg-primary/5 active:scale-95 transition-all duration-200"
               >
@@ -238,28 +247,32 @@ export function HeroSection() {
               transition={{ delay: 0.65 }}
               className="flex items-center gap-4"
             >
+              {profile.githubUrl && (
+                <a
+                  href={profile.githubUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-testid="link-github"
+                  className="w-9 h-9 rounded-lg border border-border flex items-center justify-center text-muted-foreground hover:text-primary hover:border-primary/40 hover:bg-primary/5 transition-all duration-200"
+                  aria-label="GitHub"
+                >
+                  <Github size={16} />
+                </a>
+              )}
+              {profile.linkedinUrl && (
+                <a
+                  href={profile.linkedinUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-testid="link-linkedin"
+                  className="w-9 h-9 rounded-lg border border-border flex items-center justify-center text-muted-foreground hover:text-primary hover:border-primary/40 hover:bg-primary/5 transition-all duration-200"
+                  aria-label="LinkedIn"
+                >
+                  <Linkedin size={16} />
+                </a>
+              )}
               <a
-                href="https://github.com/anis3669"
-                target="_blank"
-                rel="noopener noreferrer"
-                data-testid="link-github"
-                className="w-9 h-9 rounded-lg border border-border flex items-center justify-center text-muted-foreground hover:text-primary hover:border-primary/40 hover:bg-primary/5 transition-all duration-200"
-                aria-label="GitHub"
-              >
-                <Github size={16} />
-              </a>
-              <a
-                href="https://linkedin.com/in/anis-bastola"
-                target="_blank"
-                rel="noopener noreferrer"
-                data-testid="link-linkedin"
-                className="w-9 h-9 rounded-lg border border-border flex items-center justify-center text-muted-foreground hover:text-primary hover:border-primary/40 hover:bg-primary/5 transition-all duration-200"
-                aria-label="LinkedIn"
-              >
-                <Linkedin size={16} />
-              </a>
-              <a
-                href="mailto:bastolaanis1230@gmail.com"
+                href={`mailto:${profile.email}`}
                 data-testid="link-email"
                 className="w-9 h-9 rounded-lg border border-border flex items-center justify-center text-muted-foreground hover:text-primary hover:border-primary/40 hover:bg-primary/5 transition-all duration-200"
                 aria-label="Email"
@@ -269,7 +282,6 @@ export function HeroSection() {
             </motion.div>
           </div>
 
-          {/* Right — profile visual (Fix #21: visible from md, not just lg) */}
           <motion.div
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
@@ -287,12 +299,11 @@ export function HeroSection() {
                   <div className="absolute inset-0 grid-bg opacity-20" />
                 </div>
 
-                {/* Avatar — Fix #3: show real photo if avatarUrl is set, else initials */}
                 <div className="px-8 pb-8 -mt-10">
-                  {avatarUrl ? (
+                  {profile.avatarUrl ? (
                     <img
-                      src={avatarUrl}
-                      alt="Anis Bastola"
+                      src={profile.avatarUrl}
+                      alt={profile.name}
                       className="w-20 h-20 rounded-2xl object-cover mb-4 border-4 border-card shadow-md"
                     />
                   ) : (
@@ -300,22 +311,24 @@ export function HeroSection() {
                       AB
                     </div>
                   )}
-                  <h3 className="text-xl font-bold text-foreground">Anis Bastola</h3>
-                  <p className="text-sm text-primary font-mono mt-0.5 mb-4">Junior Full Stack Developer</p>
+                  <h3 className="text-xl font-bold text-foreground">{profile.name}</h3>
+                  <p className="text-sm text-primary font-mono mt-0.5 mb-4">{profile.title}</p>
 
                   <div className="space-y-2.5">
                     <div className="flex items-center gap-2.5 text-xs text-muted-foreground">
                       <MapPin size={11} className="text-primary flex-shrink-0" />
-                      Madhyapur Thimi, Nepal
+                      {profile.location}
                     </div>
                     <div className="flex items-center gap-2.5 text-xs text-muted-foreground">
                       <Mail size={11} className="text-primary flex-shrink-0" />
-                      bastolaanis1230@gmail.com
+                      {profile.email}
                     </div>
-                    <div className="flex items-center gap-2.5 text-xs text-muted-foreground">
-                      <Github size={11} className="text-primary flex-shrink-0" />
-                      github.com/anis3669
-                    </div>
+                    {profile.githubUrl && (
+                      <div className="flex items-center gap-2.5 text-xs text-muted-foreground">
+                        <Github size={11} className="text-primary flex-shrink-0" />
+                        {profile.githubUrl.replace(/^https?:\/\//, "")}
+                      </div>
+                    )}
                   </div>
 
                   <div className="mt-5 pt-5 border-t border-border">

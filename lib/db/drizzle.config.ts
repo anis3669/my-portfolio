@@ -10,17 +10,14 @@ if (!connectionUrl) {
   throw new Error("DATABASE_URL or MYSQL_URL must be set");
 }
 
-const url = new URL(connectionUrl.split("?")[0]);
+const url = new URL(connectionUrl);
 const host = url.hostname;
 const port = url.port ? Number(url.port) : 3306;
 const user = decodeURIComponent(url.username);
 const password = decodeURIComponent(url.password);
 const database = url.pathname.replace(/^\//, "");
 
-const isLocal =
-  host.includes("localhost") ||
-  host.includes("127.0.0.1") ||
-  host.includes("::1");
+const isLocal = ["localhost", "127.0.0.1", "::1", "[::1]"].includes(host);
 
 export default defineConfig({
   schema: "./src/schema",
@@ -31,6 +28,6 @@ export default defineConfig({
     user,
     database,
     ...(password ? { password } : {}),
-    ...(isLocal ? {} : { ssl: {} }),
+    ...(isLocal ? {} : { ssl: { rejectUnauthorized: true } }),
   },
 });

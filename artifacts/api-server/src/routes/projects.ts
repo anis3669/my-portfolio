@@ -2,6 +2,7 @@ import { Router } from "express";
 import { db, projectsTable, insertProjectSchema } from "@workspace/db";
 import { eq, asc } from "drizzle-orm";
 import { requireAdmin } from "../middlewares/require-admin";
+import { parseId } from "../lib/parse-id";
 
 const router = Router();
 
@@ -11,7 +12,12 @@ router.get("/projects", async (_req, res): Promise<void> => {
 });
 
 router.get("/projects/:id", async (req, res): Promise<void> => {
-  const [project] = await db.select().from(projectsTable).where(eq(projectsTable.id, Number(req.params.id)));
+  const id = parseId(req.params.id);
+  if (id === null) {
+    res.status(400).json({ error: "Invalid project id" });
+    return;
+  }
+  const [project] = await db.select().from(projectsTable).where(eq(projectsTable.id, id));
   if (!project) {
     res.status(404).json({ error: "Not found" });
     return;
@@ -31,7 +37,11 @@ router.post("/projects", requireAdmin, async (req, res): Promise<void> => {
 });
 
 router.put("/projects/:id", requireAdmin, async (req, res): Promise<void> => {
-  const id = Number(req.params.id);
+  const id = parseId(req.params.id);
+  if (id === null) {
+    res.status(400).json({ error: "Invalid project id" });
+    return;
+  }
   const parsed = insertProjectSchema.partial().safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.flatten() });
@@ -50,7 +60,11 @@ router.put("/projects/:id", requireAdmin, async (req, res): Promise<void> => {
 });
 
 router.delete("/projects/:id", requireAdmin, async (req, res): Promise<void> => {
-  const id = Number(req.params.id);
+  const id = parseId(req.params.id);
+  if (id === null) {
+    res.status(400).json({ error: "Invalid project id" });
+    return;
+  }
   const [existing] = await db.select().from(projectsTable).where(eq(projectsTable.id, id));
   if (!existing) {
     res.status(404).json({ error: "Not found" });

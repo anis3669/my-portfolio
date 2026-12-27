@@ -29,6 +29,13 @@ interface ProjectForm {
   order: number;
 }
 
+type ProjectFormField = {
+  label: string;
+  key: keyof ProjectForm;
+  placeholder: string;
+  type?: "number";
+};
+
 const toStringArray = (value: string[] | string | null | undefined) => {
   if (Array.isArray(value)) return value;
   if (typeof value === "string") {
@@ -45,6 +52,15 @@ const emptyForm: ProjectForm = {
   featured: false, highlight: "", adminFeatures: [], order: 0,
 };
 
+const projectFormFields: ProjectFormField[] = [
+  { label: "Title", key: "title", placeholder: "Project name" },
+  { label: "Subtitle", key: "subtitle", placeholder: "e.g. Full-Stack Laravel Application" },
+  { label: "GitHub URL", key: "githubUrl", placeholder: "https://github.com/..." },
+  { label: "Live URL", key: "liveUrl", placeholder: "https://..." },
+  { label: "Display Order", key: "order", placeholder: "1", type: "number" },
+  { label: "Highlight Tag", key: "highlight", placeholder: "e.g. filament" },
+];
+
 export function AdminProjects() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
@@ -57,7 +73,10 @@ export function AdminProjects() {
 
   const load = () => {
     setLoading(true);
-    api.get<Project[]>("/projects").then(setProjects).finally(() => setLoading(false));
+    api.get<Project[]>("/projects")
+      .then(setProjects)
+      .catch((error: unknown) => alert(error instanceof Error ? error.message : "Unable to load projects."))
+      .finally(() => setLoading(false));
   };
 
   useEffect(() => { load(); }, []);
@@ -96,8 +115,8 @@ export function AdminProjects() {
       }
       setModal(null);
       load();
-    } catch (e: any) {
-      alert(e.message);
+    } catch (error: unknown) {
+      alert(error instanceof Error ? error.message : "Unable to save project.");
     } finally {
       setSaving(false);
     }
@@ -105,8 +124,12 @@ export function AdminProjects() {
 
   const handleDelete = async (id: number) => {
     if (!confirm("Delete this project?")) return;
-    await api.delete(`/projects/${id}`);
-    load();
+    try {
+      await api.delete(`/projects/${id}`);
+      load();
+    } catch (error: unknown) {
+      alert(error instanceof Error ? error.message : "Unable to delete project.");
+    }
   };
 
   const addTech = () => {
@@ -178,20 +201,18 @@ export function AdminProjects() {
               <button onClick={() => setModal(null)} className="text-zinc-500 hover:text-white"><X size={16} /></button>
             </div>
             <div className="p-6 space-y-4">
-              {[
-                { label: "Title", key: "title", placeholder: "Project name" },
-                { label: "Subtitle", key: "subtitle", placeholder: "e.g. Full-Stack Laravel Application" },
-                { label: "GitHub URL", key: "githubUrl", placeholder: "https://github.com/..." },
-                { label: "Live URL", key: "liveUrl", placeholder: "https://..." },
-                { label: "Display Order", key: "order", placeholder: "1", type: "number" },
-                { label: "Highlight Tag", key: "highlight", placeholder: "e.g. filament" },
-              ].map((field) => (
+              {projectFormFields.map((field) => (
                 <div key={field.key}>
                   <label className="block text-xs font-medium text-zinc-400 mb-1.5">{field.label}</label>
                   <input
                     type={field.type ?? "text"}
-                    value={(form as any)[field.key]}
-                    onChange={(e) => setForm((f) => ({ ...f, [field.key]: field.type === "number" ? Number(e.target.value) : e.target.value }))}
+                    value={String(form[field.key])}
+                    onChange={(e) => setForm((current) => {
+                      if (field.type === "number") {
+                        return { ...current, [field.key]: Number(e.target.value) };
+                      }
+                      return { ...current, [field.key]: e.target.value };
+                    })}
                     placeholder={field.placeholder}
                     className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2.5 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-amber-500/50 transition-all"
                   />

@@ -14,7 +14,6 @@ export function Navbar() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState("");
-  // Fix #9: dark/light mode toggle state (defaults to dark since CSS is dark-first)
   const [isDark, setIsDark] = useState(true);
 
   useEffect(() => {
@@ -50,7 +49,6 @@ export function Navbar() {
   useEffect(() => {
     const handleScroll = () => {
       setIsScrolled(window.scrollY > 60);
-      // Fix #15: use the id-only portion of href for section detection
       const sections = navItems.map((item) => item.href.replace("#", ""));
       for (const section of sections) {
         const element = document.getElementById(section);
@@ -76,7 +74,6 @@ export function Navbar() {
       }`}
     >
       <div className="container mx-auto px-6 md:px-16 flex items-center justify-between">
-        {/* Logo — Fix #15: use <a href="#hero"> for semantic correctness */}
         <a
           href="#hero"
           className="text-lg font-black tracking-tight text-foreground hover:text-primary transition-colors"
@@ -91,7 +88,6 @@ export function Navbar() {
             const sectionId = item.href.replace("#", "");
             const isActive = activeSection === sectionId;
             return (
-              // Fix #15: real <a> anchor links; Fix #20: aria-current for active section
               <a
                 key={item.name}
                 href={item.href}

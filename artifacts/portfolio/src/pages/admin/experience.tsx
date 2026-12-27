@@ -9,28 +9,63 @@ interface Experience {
   period: string;
   location: string;
   description: string;
-  technologies: string[];
+  technologies: string[] | string;
   order: number;
 }
 
-const emptyForm = { company: "", position: "", period: "", location: "", description: "", technologies: [], order: 0 };
+type ExperienceForm = Omit<Experience, "id" | "technologies"> & { technologies: string[] };
+
+const emptyForm: ExperienceForm = {
+  company: "", position: "", period: "", location: "", description: "", technologies: [], order: 0,
+};
+
+const toStringArray = (value: string[] | string | null | undefined): string[] => {
+  if (Array.isArray(value)) return value;
+  if (typeof value !== "string") return [];
+  try {
+    const parsed: unknown = JSON.parse(value);
+    if (Array.isArray(parsed) && parsed.every((item) => typeof item === "string")) return parsed;
+  } catch {
+    return value.split(/[,\n]/).map((item) => item.trim()).filter(Boolean);
+  }
+  return value.split(/[,\n]/).map((item) => item.trim()).filter(Boolean);
+};
 
 export function AdminExperience() {
   const [experiences, setExperiences] = useState<Experience[]>([]);
   const [loading, setLoading] = useState(true);
   const [modal, setModal] = useState<null | "create" | "edit">(null);
   const [editing, setEditing] = useState<Experience | null>(null);
-  const [form, setForm] = useState<Omit<Experience, "id">>(emptyForm);
+  const [form, setForm] = useState<ExperienceForm>(emptyForm);
   const [saving, setSaving] = useState(false);
   const [techInput, setTechInput] = useState("");
+  const fields: Array<{
+    label: string;
+    key: "company" | "position" | "period" | "location";
+    placeholder: string;
+  }> = [
+    { label: "Company", key: "company", placeholder: "Company name" },
+    { label: "Position", key: "position", placeholder: "Your role" },
+    { label: "Period", key: "period", placeholder: "e.g. 2023 – Present" },
+    { label: "Location", key: "location", placeholder: "e.g. Remote, Nepal" },
+  ];
 
-  const load = () => { setLoading(true); api.get<Experience[]>("/experiences").then(setExperiences).finally(() => setLoading(false)); };
+  const load = async () => {
+    setLoading(true);
+    try {
+      setExperiences(await api.get<Experience[]>("/experiences"));
+    } catch (error: unknown) {
+      alert(error instanceof Error ? error.message : "Unable to load experiences.");
+    } finally {
+      setLoading(false);
+    }
+  };
   useEffect(() => { load(); }, []);
 
   const openCreate = () => { setForm(emptyForm); setEditing(null); setTechInput(""); setModal("create"); };
   const openEdit = (e: Experience) => {
     setForm({ company: e.company, position: e.position, period: e.period, location: e.location,
-      description: e.description, technologies: e.technologies, order: e.order });
+      description: e.description, technologies: toStringArray(e.technologies), order: e.order });
     setEditing(e); setTechInput(""); setModal("edit");
   };
 
@@ -40,12 +75,21 @@ export function AdminExperience() {
       if (modal === "create") await api.post("/experiences", form);
       else if (editing) await api.put(`/experiences/${editing.id}`, form);
       setModal(null); load();
-    } catch (e: any) { alert(e.message); } finally { setSaving(false); }
+    } catch (error: unknown) {
+      alert(error instanceof Error ? error.message : "Unable to save experience.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleDelete = async (id: number) => {
     if (!confirm("Delete this experience?")) return;
-    await api.delete(`/experiences/${id}`); load();
+    try {
+      await api.delete(`/experiences/${id}`);
+      await load();
+    } catch (error: unknown) {
+      alert(error instanceof Error ? error.message : "Unable to delete experience.");
+    }
   };
 
   const addTech = () => {
@@ -100,18 +144,18 @@ export function AdminExperience() {
               <button onClick={() => setModal(null)} className="text-zinc-500 hover:text-white"><X size={16} /></button>
             </div>
             <div className="p-6 space-y-4">
-              {[
-                { label: "Company", key: "company", placeholder: "Company name" },
-                { label: "Position", key: "position", placeholder: "Your role" },
-                { label: "Period", key: "period", placeholder: "e.g. 2023 – Present" },
-                { label: "Location", key: "location", placeholder: "e.g. Remote, Nepal" },
-              ].map((field) => (
+              {fields.map((field) => (
                 <div key={field.key}>
                   <label className="block text-xs font-medium text-zinc-400 mb-1.5">{field.label}</label>
-                  <input value={(form as any)[field.key]} onChange={(e) => setForm((f) => ({ ...f, [field.key]: e.target.value }))}
+                  <input value={form[field.key]} onChange={(e) => setForm((f) => ({ ...f, [field.key]: e.target.value }))}
                     placeholder={field.placeholder} className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2.5 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-amber-500/50 transition-all" />
                 </div>
               ))}
+              <div>
+                <label className="block text-xs font-medium text-zinc-400 mb-1.5">Display Order</label>
+                <input type="number" min={0} value={form.order} onChange={(e) => setForm((f) => ({ ...f, order: Number(e.target.value) }))}
+                  className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500/50 transition-all" />
+              </div>
               <div>
                 <label className="block text-xs font-medium text-zinc-400 mb-1.5">Description</label>
                 <textarea value={form.description} onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))} rows={3}

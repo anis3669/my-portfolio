@@ -15,6 +15,13 @@
       "when": 1779382467209,
       "tag": "0001_tan_puppet_master",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1798304568540,
+      "tag": "0002_add_avatar_url",
+      "breakpoints": true
     }
   ]
 }

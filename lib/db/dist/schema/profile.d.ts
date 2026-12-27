@@ -7,9 +7,9 @@ export declare const profileTable: import("drizzle-orm/mysql-core").MySqlTableWi
             name: "id";
             tableName: "profile";
             dataType: "number";
-            columnType: "MySqlSerial";
+            columnType: "MySqlInt";
             data: number;
-            driverParam: number;
+            driverParam: string | number;
             notNull: true;
             hasDefault: true;
             isPrimaryKey: true;
@@ -173,6 +173,23 @@ export declare const profileTable: import("drizzle-orm/mysql-core").MySqlTableWi
             identity: undefined;
             generated: undefined;
         }, {}, {}>;
+        avatarUrl: import("drizzle-orm/mysql-core").MySqlColumn<{
+            name: "avatar_url";
+            tableName: "profile";
+            dataType: "string";
+            columnType: "MySqlText";
+            data: string;
+            driverParam: string;
+            notNull: true;
+            hasDefault: true;
+            isPrimaryKey: false;
+            isAutoincrement: false;
+            hasRuntimeDefault: false;
+            enumValues: [string, ...string[]];
+            baseColumn: never;
+            identity: undefined;
+            generated: undefined;
+        }, {}, {}>;
         createdAt: import("drizzle-orm/mysql-core").MySqlColumn<{
             name: "created_at";
             tableName: "profile";
@@ -211,15 +228,16 @@ export declare const profileTable: import("drizzle-orm/mysql-core").MySqlTableWi
     dialect: "mysql";
 }>;
 export declare const insertProfileSchema: z.ZodObject<{
-    title: z.ZodString;
-    name: z.ZodString;
-    githubUrl: z.ZodOptional<z.ZodString>;
     location: z.ZodOptional<z.ZodString>;
-    email: z.ZodString;
     phone: z.ZodOptional<z.ZodString>;
-    bio: z.ZodOptional<z.ZodString>;
-    linkedinUrl: z.ZodOptional<z.ZodString>;
-    cvUrl: z.ZodOptional<z.ZodString>;
+    name: z.ZodString;
+    title: z.ZodString;
+    email: z.ZodString;
+    githubUrl: z.ZodString;
+    linkedinUrl: z.ZodString;
+    cvUrl: z.ZodString;
+    avatarUrl: z.ZodString;
+    bio: z.ZodString;
 }, {
     out: {};
     in: {};

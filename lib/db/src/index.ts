@@ -12,17 +12,12 @@ if (!connectionUrl) {
   throw new Error("DATABASE_URL or MYSQL_URL must be set.");
 }
 
-const rawUrl = connectionUrl.split("?")[0];
-
-// Only use SSL for remote/cloud hosts — local XAMPP doesn't need it
-const isLocal =
-  rawUrl.includes("localhost") ||
-  rawUrl.includes("127.0.0.1") ||
-  rawUrl.includes("::1");
+const databaseUrl = new URL(connectionUrl);
+const isLocal = ["localhost", "127.0.0.1", "::1", "[::1]"].includes(databaseUrl.hostname);
 
 export const pool = mysql.createPool({
-  uri: rawUrl,
-  ...(isLocal ? {} : { ssl: { rejectUnauthorized: false } }),
+  uri: connectionUrl,
+  ...(isLocal ? {} : { ssl: { rejectUnauthorized: true } }),
   waitForConnections: true,
   connectionLimit: 10,
   enableKeepAlive: true,

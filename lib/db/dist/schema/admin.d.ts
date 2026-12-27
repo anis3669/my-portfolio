@@ -7,9 +7,9 @@ export declare const adminTable: import("drizzle-orm/mysql-core").MySqlTableWith
             name: "id";
             tableName: "admin_users";
             dataType: "number";
-            columnType: "MySqlSerial";
+            columnType: "MySqlInt";
             data: number;
-            driverParam: number;
+            driverParam: string | number;
             notNull: true;
             hasDefault: true;
             isPrimaryKey: true;

@@ -1,24 +1,16 @@
 import { Router } from "express";
 import nodemailer from "nodemailer";
+import { rateLimit } from "express-rate-limit";
+import { logger } from "../lib/logger";
 
 const router = Router();
-
-/**
- * Fix #1: Contact form now actually sends an email via SMTP.
- *
- * Required .env variables:
- *   MAIL_HOST   — SMTP host      (e.g. smtp.gmail.com)
- *   MAIL_PORT   — SMTP port      (e.g. 587)
- *   MAIL_SECURE — 'true' for 465, 'false' for 587 TLS
- *   MAIL_USER   — SMTP username  (your Gmail address)
- *   MAIL_PASS   — SMTP password  (Gmail App Password — NOT your login password)
- *   MAIL_TO     — destination inbox (defaults to MAIL_USER if unset)
- *
- * Gmail App Password setup:
- *   1. Enable 2FA on your Google account
- *   2. Go to https://myaccount.google.com/apppasswords
- *   3. Create an app password → paste it as MAIL_PASS
- */
+const contactLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Too many messages sent. Try again later." },
+});
 
 function createTransport() {
   return nodemailer.createTransport({
@@ -32,56 +24,81 @@ function createTransport() {
   });
 }
 
-router.post("/contact", async (req, res) => {
-  const { name, email, subject, message } = req.body ?? {};
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (character) => {
+    const entities: Record<string, string> = {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      "\"": "&quot;",
+      "'": "&#39;",
+    };
+    return entities[character];
+  });
+}
 
-  if (!name || !email || !subject || !message) {
-    res.status(400).json({ error: "All fields are required" });
+router.post("/contact", contactLimiter, async (req, res) => {
+  const body = req.body ?? {};
+  const name = typeof body.name === "string" ? body.name.trim() : "";
+  const email = typeof body.email === "string" ? body.email.trim() : "";
+  const subject = typeof body.subject === "string" ? body.subject.trim() : "";
+  const message = typeof body.message === "string" ? body.message.trim() : "";
+
+  if (
+    !name ||
+    name.length > 100 ||
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+    email.length > 254 ||
+    !subject ||
+    subject.length > 160 ||
+    !message ||
+    message.length > 5000
+  ) {
+    res.status(400).json({ error: "Enter a valid name, email, subject, and message." });
     return;
   }
 
-  // Always log so you can see the message even without SMTP configured
-  console.log(`[Contact] ${name} <${email}> — ${subject}: ${message}`);
-
-  // If SMTP credentials are not configured, respond with success but skip email
   if (!process.env.MAIL_USER || !process.env.MAIL_PASS) {
-    console.warn(
-      "[Contact] MAIL_USER / MAIL_PASS not set — message logged but NOT emailed. " +
-      "Add these to your .env file to enable email delivery."
-    );
-    res.json({ success: true, message: "Message received. I will get back to you soon." });
+    logger.error("Contact email delivery is not configured");
+    res.status(503).json({ error: "Contact service is temporarily unavailable." });
     return;
   }
+
+  const safeName = escapeHtml(name);
+  const safeEmail = escapeHtml(email);
+  const safeSubject = escapeHtml(subject);
+  const safeMessage = escapeHtml(message);
 
   try {
     const transport = createTransport();
-    const to = process.env.MAIL_TO ?? process.env.MAIL_USER!;
+    try {
+      await transport.sendMail({
+        from: `"Portfolio Contact" <${process.env.MAIL_USER}>`,
+        replyTo: { name, address: email },
+        to: process.env.MAIL_TO ?? process.env.MAIL_USER,
+        subject: `[Portfolio] ${subject}`,
+        text: `Name: ${name}\nEmail: ${email}\n\n${message}`,
+        html: `
+          <div style="font-family:sans-serif;max-width:600px;margin:auto">
+            <h2 style="color:#7c3aed">New Contact Form Submission</h2>
+            <table style="width:100%;border-collapse:collapse">
+              <tr><td style="padding:8px;color:#6b7280;font-weight:bold">From</td><td style="padding:8px">${safeName}</td></tr>
+              <tr><td style="padding:8px;color:#6b7280;font-weight:bold">Email</td><td style="padding:8px"><a href="mailto:${safeEmail}">${safeEmail}</a></td></tr>
+              <tr><td style="padding:8px;color:#6b7280;font-weight:bold">Subject</td><td style="padding:8px">${safeSubject}</td></tr>
+            </table>
+            <div style="margin-top:16px;padding:16px;background:#f9fafb;border-radius:8px;white-space:pre-wrap">${safeMessage}</div>
+          </div>
+        `,
+      });
+    } finally {
+      transport.close();
+    }
 
-    await transport.sendMail({
-      from: `"Portfolio Contact" <${process.env.MAIL_USER}>`,
-      replyTo: `"${name}" <${email}>`,
-      to,
-      subject: `[Portfolio] ${subject}`,
-      text: `Name: ${name}\nEmail: ${email}\n\n${message}`,
-      html: `
-        <div style="font-family:sans-serif;max-width:600px;margin:auto">
-          <h2 style="color:#7c3aed">New Contact Form Submission</h2>
-          <table style="width:100%;border-collapse:collapse">
-            <tr><td style="padding:8px;color:#6b7280;font-weight:bold">From</td><td style="padding:8px">${name}</td></tr>
-            <tr><td style="padding:8px;color:#6b7280;font-weight:bold">Email</td><td style="padding:8px"><a href="mailto:${email}">${email}</a></td></tr>
-            <tr><td style="padding:8px;color:#6b7280;font-weight:bold">Subject</td><td style="padding:8px">${subject}</td></tr>
-          </table>
-          <div style="margin-top:16px;padding:16px;background:#f9fafb;border-radius:8px;white-space:pre-wrap">${message}</div>
-        </div>
-      `,
-    });
-
-    console.log(`[Contact] Email sent to ${to}`);
+    logger.info("Contact email delivered");
     res.json({ success: true, message: "Message received. I will get back to you soon." });
-  } catch (err: any) {
-    console.error("[Contact] Failed to send email:", err.message);
-    // Still respond 200 — user's message is logged even if mail fails
-    res.json({ success: true, message: "Message received. I will get back to you soon." });
+  } catch (err) {
+    logger.error({ err }, "Contact email delivery failed");
+    res.status(502).json({ error: "Unable to deliver your message right now." });
   }
 });
 

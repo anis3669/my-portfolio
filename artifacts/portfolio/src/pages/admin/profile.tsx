@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
+import { defaultCvUrl } from "@/lib/public-data";
 import { Loader2, Save, CheckCircle } from "lucide-react";
 
 interface Profile {
@@ -13,11 +14,12 @@ interface Profile {
   githubUrl: string;
   linkedinUrl: string;
   cvUrl: string;
+  avatarUrl: string;
 }
 
 const emptyProfile: Profile = {
   name: "", title: "", email: "", phone: "", location: "",
-  bio: "", githubUrl: "", linkedinUrl: "", cvUrl: "",
+  bio: "", githubUrl: "", linkedinUrl: "", cvUrl: defaultCvUrl, avatarUrl: "",
 };
 
 export function AdminProfile() {
@@ -28,7 +30,9 @@ export function AdminProfile() {
 
   useEffect(() => {
     api.get<Profile | null>("/profile").then((data) => {
-      if (data) setForm(data);
+      if (data) setForm({ ...emptyProfile, ...data, cvUrl: data.cvUrl || defaultCvUrl });
+    }).catch((error: unknown) => {
+      alert(error instanceof Error ? error.message : "Unable to load profile.");
     }).finally(() => setLoading(false));
   }, []);
 
@@ -93,6 +97,7 @@ export function AdminProfile() {
         {field("GitHub URL", "githubUrl", "https://github.com/anis3669")}
         {field("LinkedIn URL", "linkedinUrl", "https://linkedin.com/in/anis-bastola")}
         {field("CV / Resume URL", "cvUrl", "https://...")}
+        {field("Avatar URL", "avatarUrl", "https://...")}
       </div>
 
       <button

@@ -3,6 +3,7 @@ node_modules
 
 # Runtime build artifacts (not needed in repo)
 artifacts/*/dist
+lib/db/dist
 tmp
 out-tsc
 

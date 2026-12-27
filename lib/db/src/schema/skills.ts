@@ -13,6 +13,14 @@ export const skillsTable = mysqlTable("skills", {
   updatedAt: timestamp("updated_at").defaultNow().onUpdateNow(),
 });
 
-export const insertSkillSchema = createInsertSchema(skillsTable).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertSkillSchema = createInsertSchema(skillsTable)
+  .omit({ id: true, createdAt: true, updatedAt: true })
+  .extend({
+    name: z.string().trim().min(1).max(255),
+    category: z.string().trim().min(1).max(100),
+    iconKey: z.string().max(100),
+    level: z.number().int().min(0).max(100),
+    order: z.number().int().min(0),
+  });
 export type InsertSkill = z.infer<typeof insertSkillSchema>;
 export type Skill = typeof skillsTable.$inferSelect;

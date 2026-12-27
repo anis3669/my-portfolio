@@ -1,12 +1,13 @@
 import { motion } from "framer-motion";
 import { useInView } from "@/hooks/use-in-view";
+import { usePublicData } from "@/hooks/use-public-data";
+import { fallbackProfile, type PublicProfile } from "@/lib/public-data";
 import { Code2, Lightbulb, Rocket, Terminal } from "lucide-react";
 
 const stats = [
   { value: "1+", label: "Year Experience" },
   { value: "10+", label: "Projects Built" },
   { value: "15+", label: "Technologies" },
-  // Fix #14: replaced hollow "100% Passion Driven" with something concrete
   { value: "5+", label: "Clients Served" },
 ];
 
@@ -35,8 +36,7 @@ const traits = [
 
 const fadeUp = {
   hidden: { opacity: 0, y: 30 },
-  // Fix #18: removed "as any" cast — Framer Motion accepts string ease values directly
-  visible: { opacity: 1, y: 0, transition: { duration: 0.55, ease: "easeOut" } },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.55, ease: "easeOut" as const } },
 };
 
 const stagger = {
@@ -45,6 +45,7 @@ const stagger = {
 
 export function AboutSection() {
   const { ref, inView } = useInView({ threshold: 0.15 });
+  const profile = usePublicData<PublicProfile>("/profile", fallbackProfile);
 
   return (
     <section id="about" ref={ref} className="py-32 relative">
@@ -74,21 +75,31 @@ export function AboutSection() {
             animate={inView ? "visible" : "hidden"}
             className="lg:col-span-3 space-y-5"
           >
-            <motion.p variants={fadeUp} className="text-muted-foreground leading-relaxed text-base" data-testid="about-bio-1">
-              I'm <span className="text-foreground font-semibold">Anis Bastola</span>, a Junior Full Stack Developer from
-              Madhyapur Thimi, Nepal. I build web applications that are not just functional, but crafted with
-              attention to detail, performance, and user experience.
-            </motion.p>
-            <motion.p variants={fadeUp} className="text-muted-foreground leading-relaxed text-base" data-testid="about-bio-2">
-              My primary expertise is in the <span className="text-foreground font-semibold">TALL stack</span> — Tailwind CSS,
-              Alpine.js, Laravel, and Livewire. I also have strong experience with <span className="text-foreground font-semibold">Filament</span>,
-              the powerful admin panel framework for Laravel that I use to build elegant, feature-rich management interfaces.
-            </motion.p>
-            <motion.p variants={fadeUp} className="text-muted-foreground leading-relaxed text-base" data-testid="about-bio-3">
-              On the frontend, I complement my backend work with <span className="text-foreground font-semibold">Vue.js</span> for more
-              complex SPAs. I care deeply about clean architecture, proper validation, and writing code that future
-              developers (including myself) will appreciate reading.
-            </motion.p>
+            {profile.bio ? (
+              <motion.p variants={fadeUp} className="text-muted-foreground leading-relaxed text-base" data-testid="about-bio-1">
+                <span className="text-foreground font-semibold">{profile.name}</span>
+                <br />
+                {profile.bio}
+              </motion.p>
+            ) : (
+              <>
+                <motion.p variants={fadeUp} className="text-muted-foreground leading-relaxed text-base" data-testid="about-bio-1">
+                  I'm <span className="text-foreground font-semibold">{profile.name}</span>, a {profile.title} from
+                  {" "}{profile.location}. I build web applications that are not just functional, but crafted with
+                  attention to detail, performance, and user experience.
+                </motion.p>
+                <motion.p variants={fadeUp} className="text-muted-foreground leading-relaxed text-base" data-testid="about-bio-2">
+                  My primary expertise is in the <span className="text-foreground font-semibold">TALL stack</span> — Tailwind CSS,
+                  Alpine.js, Laravel, and Livewire. I also have strong experience with <span className="text-foreground font-semibold">Filament</span>,
+                  the powerful admin panel framework for Laravel that I use to build elegant, feature-rich management interfaces.
+                </motion.p>
+                <motion.p variants={fadeUp} className="text-muted-foreground leading-relaxed text-base" data-testid="about-bio-3">
+                  On the frontend, I complement my backend work with <span className="text-foreground font-semibold">Vue.js</span> for more
+                  complex SPAs. I care deeply about clean architecture, proper validation, and writing code that future
+                  developers (including myself) will appreciate reading.
+                </motion.p>
+              </>
+            )}
 
             {/* Stats */}
             <motion.div

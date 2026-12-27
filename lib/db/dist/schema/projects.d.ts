@@ -232,16 +232,16 @@ export declare const projectsTable: import("drizzle-orm/mysql-core").MySqlTableW
     dialect: "mysql";
 }>;
 export declare const insertProjectSchema: z.ZodObject<{
-    title: z.ZodString;
-    subtitle: z.ZodOptional<z.ZodString>;
-    description: z.ZodString;
-    technologies: z.ZodType<string[], string[], z.core.$ZodTypeInternals<string[], string[]>>;
-    githubUrl: z.ZodOptional<z.ZodNullable<z.ZodString>>;
-    liveUrl: z.ZodOptional<z.ZodNullable<z.ZodString>>;
     featured: z.ZodOptional<z.ZodBoolean>;
-    highlight: z.ZodOptional<z.ZodNullable<z.ZodString>>;
-    adminFeatures: z.ZodType<string[], string[], z.core.$ZodTypeInternals<string[], string[]>>;
-    order: z.ZodOptional<z.ZodInt>;
+    title: z.ZodString;
+    subtitle: z.ZodString;
+    description: z.ZodString;
+    technologies: z.ZodArray<z.ZodString>;
+    githubUrl: z.ZodUnion<readonly [z.ZodString, z.ZodNull]>;
+    liveUrl: z.ZodUnion<readonly [z.ZodString, z.ZodNull]>;
+    highlight: z.ZodNullable<z.ZodString>;
+    adminFeatures: z.ZodArray<z.ZodString>;
+    order: z.ZodNumber;
 }, {
     out: {};
     in: {};

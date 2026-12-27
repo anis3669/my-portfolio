@@ -7,9 +7,9 @@ export declare const skillsTable: import("drizzle-orm/mysql-core").MySqlTableWit
             name: "id";
             tableName: "skills";
             dataType: "number";
-            columnType: "MySqlSerial";
+            columnType: "MySqlInt";
             data: number;
-            driverParam: number;
+            driverParam: string | number;
             notNull: true;
             hasDefault: true;
             isPrimaryKey: true;
@@ -144,10 +144,10 @@ export declare const skillsTable: import("drizzle-orm/mysql-core").MySqlTableWit
 }>;
 export declare const insertSkillSchema: z.ZodObject<{
     name: z.ZodString;
-    order: z.ZodOptional<z.ZodInt>;
     category: z.ZodString;
-    iconKey: z.ZodOptional<z.ZodString>;
-    level: z.ZodOptional<z.ZodInt>;
+    iconKey: z.ZodString;
+    level: z.ZodNumber;
+    order: z.ZodNumber;
 }, {
     out: {};
     in: {};

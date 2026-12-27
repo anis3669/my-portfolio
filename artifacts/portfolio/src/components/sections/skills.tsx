@@ -1,47 +1,60 @@
 import { motion } from "framer-motion";
 import { useInView } from "@/hooks/use-in-view";
+import { usePublicData } from "@/hooks/use-public-data";
+import type { IconType } from "react-icons";
 import {
   SiPhp, SiLaravel, SiVuedotjs, SiTailwindcss, SiAlpinedotjs,
   SiJavascript, SiTypescript, SiMysql, SiPostgresql, SiGit,
   SiDocker, SiLinux, SiHtml5, SiCss, SiComposer
 } from "react-icons/si";
-import { Zap } from "lucide-react"; // Fix #5: neutral icon for Livewire (no official react-icon exists)
+import { Zap } from "lucide-react";
 
-// Fix #6: added Filament (the #1 specialty) to Backend; Livewire now uses a distinct icon
-const skillCategories = [
-  {
-    title: "Backend",
-    skills: [
-      { name: "PHP", icon: SiPhp, level: 85 },
-      { name: "Laravel", icon: SiLaravel, level: 88 },
-      { name: "Livewire", icon: null, level: 80 },   // uses custom SVG below
-      { name: "Filament", icon: null, level: 82 },   // uses custom SVG below
-    ],
-  },
-  {
-    title: "Frontend",
-    skills: [
-      { name: "Vue.js", icon: SiVuedotjs, level: 78 },
-      { name: "Alpine.js", icon: SiAlpinedotjs, level: 75 },
-      { name: "JavaScript", icon: SiJavascript, level: 80 },
-      { name: "TypeScript", icon: SiTypescript, level: 65 },
-      { name: "Tailwind CSS", icon: SiTailwindcss, level: 90 },
-      { name: "HTML", icon: SiHtml5, level: 92 },
-      { name: "CSS", icon: SiCss, level: 88 },
-    ],
-  },
-  {
-    title: "Database & DevOps",
-    skills: [
-      { name: "MySQL", icon: SiMysql, level: 80 },
-      { name: "PostgreSQL", icon: SiPostgresql, level: 70 },
-      { name: "Git", icon: SiGit, level: 85 },
-      { name: "Docker", icon: SiDocker, level: 60 },
-      { name: "Linux", icon: SiLinux, level: 72 },
-      { name: "Composer", icon: SiComposer, level: 82 },
-    ],
-  },
+interface SkillRecord {
+  id: number;
+  name: string;
+  category: string;
+  iconKey: string;
+  level: number;
+  order: number;
+}
+
+const fallbackSkills: SkillRecord[] = [
+  { id: 1, name: "PHP", category: "Backend", iconKey: "SiPhp", level: 85, order: 1 },
+  { id: 2, name: "Laravel", category: "Backend", iconKey: "SiLaravel", level: 88, order: 2 },
+  { id: 3, name: "Livewire", category: "Backend", iconKey: "Livewire", level: 80, order: 3 },
+  { id: 4, name: "Filament", category: "Backend", iconKey: "Filament", level: 82, order: 4 },
+  { id: 5, name: "Vue.js", category: "Frontend", iconKey: "SiVuedotjs", level: 78, order: 5 },
+  { id: 6, name: "Alpine.js", category: "Frontend", iconKey: "SiAlpinedotjs", level: 75, order: 6 },
+  { id: 7, name: "JavaScript", category: "Frontend", iconKey: "SiJavascript", level: 80, order: 7 },
+  { id: 8, name: "TypeScript", category: "Frontend", iconKey: "SiTypescript", level: 65, order: 8 },
+  { id: 9, name: "Tailwind CSS", category: "Frontend", iconKey: "SiTailwindcss", level: 90, order: 9 },
+  { id: 10, name: "HTML", category: "Frontend", iconKey: "SiHtml5", level: 92, order: 10 },
+  { id: 11, name: "CSS", category: "Frontend", iconKey: "SiCss", level: 88, order: 11 },
+  { id: 12, name: "MySQL", category: "Database & DevOps", iconKey: "SiMysql", level: 80, order: 12 },
+  { id: 13, name: "PostgreSQL", category: "Database & DevOps", iconKey: "SiPostgresql", level: 70, order: 13 },
+  { id: 14, name: "Git", category: "Database & DevOps", iconKey: "SiGit", level: 85, order: 14 },
+  { id: 15, name: "Docker", category: "Database & DevOps", iconKey: "SiDocker", level: 60, order: 15 },
+  { id: 16, name: "Linux", category: "Database & DevOps", iconKey: "SiLinux", level: 72, order: 16 },
+  { id: 17, name: "Composer", category: "Database & DevOps", iconKey: "SiComposer", level: 82, order: 17 },
 ];
+
+const skillIcons: Record<string, IconType> = {
+  SiPhp,
+  SiLaravel,
+  SiVuedotjs,
+  SiTailwindcss,
+  SiAlpinedotjs,
+  SiJavascript,
+  SiTypescript,
+  SiMysql,
+  SiPostgresql,
+  SiGit,
+  SiDocker,
+  SiLinux,
+  SiHtml5,
+  SiCss,
+  SiComposer,
+};
 
 /** Inline SVG for Livewire — distinctive pink lightning bolt from their brand */
 function LivewireIcon({ size = 28 }: { size?: number }) {
@@ -62,28 +75,27 @@ function FilamentIcon({ size = 28 }: { size?: number }) {
   );
 }
 
-// Fix #18: removed "as any" cast — Framer Motion accepts string ease values natively
 const fadeUp = {
   hidden: { opacity: 0, y: 30 },
   visible: (i: number) => ({
     opacity: 1,
     y: 0,
-    transition: { duration: 0.5, ease: "easeOut", delay: i * 0.05 },
+    transition: { duration: 0.5, ease: "easeOut" as const, delay: i * 0.05 },
   }),
 };
 
-function SkillIcon({ skill, size = 28 }: { skill: { name: string; icon: any | null }; size?: number }) {
+function SkillIcon({ skill, size = 28 }: { skill: SkillRecord; size?: number }) {
   if (skill.name === "Livewire") return <LivewireIcon size={size} />;
   if (skill.name === "Filament") return <FilamentIcon size={size} />;
-  if (skill.icon) {
-    const Icon = skill.icon;
-    return <Icon size={size} />;
-  }
+  const Icon = skillIcons[skill.iconKey];
+  if (Icon) return <Icon size={size} />;
   return <Zap size={size} />;
 }
 
 export function SkillsSection() {
   const { ref, inView } = useInView({ threshold: 0.15 });
+  const skills = usePublicData<SkillRecord[]>("/skills", fallbackSkills);
+  const categories = [...new Set(skills.map((skill) => skill.category))];
 
   return (
     <section id="skills" ref={ref} className="py-32 relative">
@@ -104,8 +116,8 @@ export function SkillsSection() {
         </motion.div>
 
         <div className="space-y-16">
-          {skillCategories.map((category, catIdx) => (
-            <div key={category.title}>
+          {categories.map((category, catIdx) => (
+            <div key={category}>
               <motion.h3
                 initial={{ opacity: 0, x: -20 }}
                 animate={inView ? { opacity: 1, x: 0 } : {}}
@@ -113,11 +125,11 @@ export function SkillsSection() {
                 className="text-sm font-mono text-muted-foreground uppercase tracking-widest mb-8 flex items-center gap-3"
               >
                 <span className="w-8 h-px bg-primary inline-block" />
-                {category.title}
+                {category}
               </motion.h3>
 
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-                {category.skills.map((skill, i) => (
+                {skills.filter((skill) => skill.category === category).map((skill, i) => (
                   <motion.div
                     key={skill.name}
                     custom={i + catIdx * 4}

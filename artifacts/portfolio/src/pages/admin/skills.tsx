@@ -25,7 +25,10 @@ export function AdminSkills() {
 
   const load = () => {
     setLoading(true);
-    api.get<Skill[]>("/skills").then(setSkills).finally(() => setLoading(false));
+    api.get<Skill[]>("/skills")
+      .then(setSkills)
+      .catch((error: unknown) => alert(error instanceof Error ? error.message : "Unable to load skills."))
+      .finally(() => setLoading(false));
   };
 
   useEffect(() => { load(); }, []);
@@ -48,12 +51,21 @@ export function AdminSkills() {
       if (modal === "create") await api.post("/skills", form);
       else if (editing) await api.put(`/skills/${editing.id}`, form);
       setModal(null); load();
-    } catch (e: any) { alert(e.message); } finally { setSaving(false); }
+    } catch (error: unknown) {
+      alert(error instanceof Error ? error.message : "Unable to save skill.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleDelete = async (id: number) => {
     if (!confirm("Delete this skill?")) return;
-    await api.delete(`/skills/${id}`); load();
+    try {
+      await api.delete(`/skills/${id}`);
+      load();
+    } catch (error: unknown) {
+      alert(error instanceof Error ? error.message : "Unable to delete skill.");
+    }
   };
 
   const levelColor = (level: number) => level >= 80 ? "bg-emerald-500" : level >= 60 ? "bg-amber-500" : "bg-blue-500";
@@ -124,6 +136,11 @@ export function AdminSkills() {
                   className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500/50 transition-all">
                   {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
                 </select>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-zinc-400 mb-1.5">Icon Key</label>
+                <input value={form.iconKey} onChange={(e) => setForm((f) => ({ ...f, iconKey: e.target.value }))}
+                  placeholder="e.g. SiLaravel" className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2.5 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-amber-500/50 transition-all" />
               </div>
               <div>
                 <label className="block text-xs font-medium text-zinc-400 mb-1.5">Proficiency Level ({form.level}%)</label>

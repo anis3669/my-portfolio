@@ -2,6 +2,7 @@ import { Router } from "express";
 import { db, skillsTable, insertSkillSchema } from "@workspace/db";
 import { eq, asc } from "drizzle-orm";
 import { requireAdmin } from "../middlewares/require-admin";
+import { parseId } from "../lib/parse-id";
 
 const router = Router();
 
@@ -22,7 +23,11 @@ router.post("/skills", requireAdmin, async (req, res): Promise<void> => {
 });
 
 router.put("/skills/:id", requireAdmin, async (req, res): Promise<void> => {
-  const id = Number(req.params.id);
+  const id = parseId(req.params.id);
+  if (id === null) {
+    res.status(400).json({ error: "Invalid skill id" });
+    return;
+  }
   const parsed = insertSkillSchema.partial().safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.flatten() });
@@ -41,7 +46,11 @@ router.put("/skills/:id", requireAdmin, async (req, res): Promise<void> => {
 });
 
 router.delete("/skills/:id", requireAdmin, async (req, res): Promise<void> => {
-  const id = Number(req.params.id);
+  const id = parseId(req.params.id);
+  if (id === null) {
+    res.status(400).json({ error: "Invalid skill id" });
+    return;
+  }
   const [existing] = await db.select().from(skillsTable).where(eq(skillsTable.id, id));
   if (!existing) {
     res.status(404).json({ error: "Not found" });
